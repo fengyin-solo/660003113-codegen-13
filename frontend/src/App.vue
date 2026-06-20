@@ -8,7 +8,20 @@
     <div class="flex flex-col lg:flex-row gap-4 p-4">
       <div class="lg:w-1/4 space-y-4">
         <RegexEditor />
-        <TemplateLibrary />
+        <div class="bg-slate-800 rounded-lg border border-slate-700 overflow-hidden">
+          <div class="flex border-b border-slate-700">
+            <button @click="activeTab = 'templates'" :class="['flex-1 py-2 text-sm font-bold transition-colors', activeTab === 'templates' ? 'bg-cyan-600 text-white' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700']">
+              📚 模板库
+            </button>
+            <button @click="activeTab = 'favorites'" :class="['flex-1 py-2 text-sm font-bold transition-colors', activeTab === 'favorites' ? 'bg-cyan-600 text-white' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700']">
+              ⭐ 收藏夹
+            </button>
+          </div>
+          <div class="p-4">
+            <TemplateLibrary v-show="activeTab === 'templates'" />
+            <ExpressionFavorites v-show="activeTab === 'favorites'" />
+          </div>
+        </div>
       </div>
 
       <div class="lg:w-1/2 space-y-4">
@@ -58,13 +71,15 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRegexStore } from './store/regex'
 import RegexEditor from './components/RegexEditor.vue'
 import NfaVisualizer from './components/NfaVisualizer.vue'
 import MatchHighlight from './components/MatchHighlight.vue'
 import TemplateLibrary from './components/TemplateLibrary.vue'
+import ExpressionFavorites from './components/ExpressionFavorites.vue'
 
 const store = useRegexStore()
+const activeTab = ref<'templates' | 'favorites'>('templates')
 onMounted(() => store.execute())
 </script>

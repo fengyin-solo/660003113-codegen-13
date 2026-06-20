@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-slate-800 rounded-lg p-4 border border-slate-700">
+  <div>
     <h3 class="text-sm font-bold text-slate-400 mb-3">模板库 ({{ templates.length }})</h3>
     <input v-model="search" placeholder="搜索模板..." class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-sm mb-3 focus:outline-none focus:border-cyan-500" />
     <div class="space-y-1 max-h-64 overflow-y-auto">

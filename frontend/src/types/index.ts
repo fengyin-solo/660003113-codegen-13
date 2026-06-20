@@ -55,3 +55,16 @@ export interface ASTNode {
   children?: ASTNode[]
   groupIndex?: number
 }
+
+export interface RegexFavorite {
+  id: string
+  name: string
+  pattern: string
+  description: string
+  tags: string[]
+  testString: string
+  scene: string
+  createdAt: number
+  lastUsedAt: number
+  useCount: number
+}

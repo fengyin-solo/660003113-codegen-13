@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
-import type { NFA, MatchResult, MatchStep, RegexTemplate, ASTNode } from '../types'
+import { ref, computed, watch } from 'vue'
+import type { NFA, MatchResult, MatchStep, RegexTemplate, ASTNode, RegexFavorite } from '../types'
+
+const FAVORITES_STORAGE_KEY = 'regex_favorites'
 
 const GROUP_COLORS = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6']
 
@@ -391,6 +393,15 @@ export function parseAST(pattern: string): ASTNode {
   return parseOr()
 }
 
+function loadFavorites(): RegexFavorite[] {
+  try {
+    const saved = localStorage.getItem(FAVORITES_STORAGE_KEY)
+    return saved ? JSON.parse(saved) : []
+  } catch {
+    return []
+  }
+}
+
 export const useRegexStore = defineStore('regex', () => {
   const pattern = ref('^([a-zA-Z0-9._%+-]+)@([a-zA-Z0-9.-]+)\\.([a-zA-Z]{2,})$')
   const testString = ref('user@example.com admin@mail.org invalid-email')
@@ -401,6 +412,7 @@ export const useRegexStore = defineStore('regex', () => {
   const ast = ref<ASTNode | null>(null)
   const error = ref('')
   const selectedTemplate = ref<string>('')
+  const favorites = ref<RegexFavorite[]>(loadFavorites())
 
   const groupColors = GROUP_COLORS
 
@@ -479,10 +491,66 @@ export const useRegexStore = defineStore('regex', () => {
     isPlaying.value = false
   }
 
+  function generateId(): string {
+    return Date.now().toString(36) + Math.random().toString(36).substr(2)
+  }
+
+  function addFavorite(data: Omit<RegexFavorite, 'id' | 'createdAt' | 'lastUsedAt' | 'useCount'>) {
+    const now = Date.now()
+    const favorite: RegexFavorite = {
+      ...data,
+      id: generateId(),
+      createdAt: now,
+      lastUsedAt: now,
+      useCount: 0
+    }
+    favorites.value.push(favorite)
+    return favorite
+  }
+
+  function removeFavorite(id: string) {
+    const index = favorites.value.findIndex(f => f.id === id)
+    if (index !== -1) {
+      favorites.value.splice(index, 1)
+    }
+  }
+
+  function updateFavorite(id: string, data: Partial<Omit<RegexFavorite, 'id' | 'createdAt' | 'lastUsedAt' | 'useCount'>>) {
+    const favorite = favorites.value.find(f => f.id === id)
+    if (favorite) {
+      Object.assign(favorite, data)
+    }
+  }
+
+  function useFavorite(id: string) {
+    const favorite = favorites.value.find(f => f.id === id)
+    if (favorite) {
+      favorite.lastUsedAt = Date.now()
+      favorite.useCount++
+      pattern.value = favorite.pattern
+      testString.value = favorite.testString
+      execute()
+    }
+  }
+
+  function isFavorite(patternStr: string): boolean {
+    return favorites.value.some(f => f.pattern === patternStr)
+  }
+
+  function getFavoriteByPattern(patternStr: string): RegexFavorite | undefined {
+    return favorites.value.find(f => f.pattern === patternStr)
+  }
+
+  watch(favorites, (newVal) => {
+    localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(newVal))
+  }, { deep: true })
+
   return {
     pattern, testString, currentStep, isPlaying, nfa, matchResult, ast, error,
-    selectedTemplate, groupColors, matchHighlight,
+    selectedTemplate, groupColors, matchHighlight, favorites,
     execute, setPattern, setTestString, applyTemplate,
-    stepForward, stepBackward, resetStep, play, stop
+    stepForward, stepBackward, resetStep, play, stop,
+    addFavorite, removeFavorite, updateFavorite, useFavorite,
+    isFavorite, getFavoriteByPattern
   }
 })
